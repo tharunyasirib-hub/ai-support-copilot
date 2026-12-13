@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: support-copilot
+  labels: { app: support-copilot }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: support-copilot }
+  template:
+    metadata:
+      labels: { app: support-copilot }
+    spec:
+      containers:
+        - name: api
+          image: ghcr.io/tharunyasirib-hub/ai-support-copilot:latest
+          ports: [{ containerPort: 8000 }]
+          env:
+            - { name: COPILOT_PRIMARY_BASE_URL, value: "http://vllm:8000/v1" }
+            - { name: COPILOT_KAFKA_BOOTSTRAP, value: "kafka:9092" }
+            - { name: COPILOT_DOCS_PATH, value: "/docs" }
+            - name: COPILOT_OPENAI_API_KEY
+              valueFrom: { secretKeyRef: { name: copilot-secrets, key: openai-api-key } }
+          volumeMounts: [{ name: docs, mountPath: /docs, readOnly: true }]
+          resources:
+            requests: { cpu: 500m, memory: 1Gi }
+            limits: { cpu: "2", memory: 2Gi }
+          readinessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 5 }
+          livenessProbe: { httpGet: { path: /healthz, port: 8000 }, periodSeconds: 15 }
+      volumes:
+        - name: docs
+          configMap: { name: copilot-docs }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: support-copilot
+spec:
+  selector: { app: support-copilot }
+  ports: [{ port: 80, targetPort: 8000 }]
+---
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: support-copilot
+spec:
+  scaleTargetRef: { apiVersion: apps/v1, kind: Deployment, name: support-copilot }
+  minReplicas: 2
+  maxReplicas: 10
+  metrics:
+    - type: Resource
+      resource: { name: cpu, target: { type: Utilization, averageUtilization: 70 } }

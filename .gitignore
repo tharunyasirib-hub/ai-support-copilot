@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.env
+.pytest_cache/
+.ruff_cache/
+.index/
+data/
+outputs/
+mlruns/
+*.faiss
+redteam_report.md
+.DS_Store

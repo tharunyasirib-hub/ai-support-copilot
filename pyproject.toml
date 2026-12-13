@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-support-copilot"
+version = "0.1.0"
+description = "End-to-end AI support copilot: guardrails + multi-modal RAG + LangGraph agents + LoRA model with fallback + Kafka feedback loop"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+# The three building blocks are separate repos, installed straight from GitHub.
+# scripts/publish_to_github.sh fills in the username.
+dependencies = [
+  "llm-guardrails @ git+https://github.com/tharunyasirib-hub/llm-guardrails.git",
+  "mmrag @ git+https://github.com/tharunyasirib-hub/multimodal-rag-search.git",
+  "support-agent @ git+https://github.com/tharunyasirib-hub/langgraph-support-agent.git",
+  "fastapi>=0.110",
+  "uvicorn[standard]>=0.29",
+  "pydantic>=2.6",
+  "pydantic-settings>=2.2",
+  "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+kafka = ["aiokafka>=0.10"]
+training = ["torch>=2.2", "transformers>=4.43", "peft>=0.11", "trl>=0.9", "datasets>=2.19",
+            "bitsandbytes>=0.43", "mlflow>=2.12"]
+dev = ["pytest>=8", "pytest-asyncio>=0.23", "ruff>=0.4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP"]
+ignore = ["B008", "E501"]  # long regexes and prompts are fine; ruff format wraps code. B008: FastAPI's Depends()/File() defaults are the intended pattern
